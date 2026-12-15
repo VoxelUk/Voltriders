@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VOLT RIDERS — 2D Stunt Game</title>
+<style>
+:root{--lime:#b7ff35;--bg:#090d12;--panel:#111923;--muted:#8d9aaa;--line:#263342}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#fff;font-family:Inter,system-ui,Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:#172334}
+.hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.pill{background:#091018d9;border:1px solid #ffffff20;border-radius:14px;padding:9px 12px;backdrop-filter:blur(8px);font-size:12px;box-shadow:0 5px 22px #0005}
+.pill b{color:var(--lime);font-size:15px}.right{display:flex;gap:7px;pointer-events:auto}.smallbtn,.menuBtn{border:1px solid #ffffff22;background:#101923eF;color:white;border-radius:12px;padding:10px 13px;font-weight:800}
+#toast{position:absolute;top:82px;left:50%;transform:translateX(-50%);background:#0a111ddd;border:1px solid #b7ff3566;border-radius:12px;padding:10px 16px;font-weight:800;opacity:0;transition:.2s;white-space:nowrap}
+.controls{position:absolute;bottom:15px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:auto}
+.controlGroup{display:flex;gap:10px;align-items:end}.ctrl{width:clamp(66px,13vw,104px);height:clamp(66px,13vw,104px);border-radius:50%;border:2px solid #ffffff44;background:#101923d9;color:white;font-weight:1000;font-size:12px;letter-spacing:.5px;box-shadow:0 8px 25px #0008;touch-action:none;user-select:none}
+.ctrl:active,.ctrl.on{background:var(--lime);color:#111;border-color:white;transform:scale(.96)}.ctrl.throttle{width:clamp(78px,16vw,118px);height:clamp(78px,16vw,118px);background:#b7ff35e8;color:#10160a}
+#overlay{position:fixed;inset:0;background:linear-gradient(120deg,#070b11ed,#101a27ed);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.panel{width:min(720px,100%);max-height:92vh;overflow:auto;background:#101923;border:1px solid #ffffff1c;border-radius:24px;padding:22px;box-shadow:0 25px 90px #000a}
+.brand{font-size:clamp(30px,7vw,52px);font-weight:1000;letter-spacing:-2px;margin:0}.brand span{color:var(--lime)}.sub{color:#aab7c6;margin:5px 0 20px}
+.menuGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.menuBtn{padding:16px;text-align:left;cursor:pointer}.menuBtn strong{display:block;font-size:16px}.menuBtn small{color:#aab7c6}.menuBtn.primary{background:var(--lime);color:#10160a;border-color:var(--lime)}.menuBtn.primary small{color:#34421e}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.chip{border:1px solid #ffffff26;background:#0b121b;color:white;padding:9px 12px;border-radius:999px;cursor:pointer}.chip.active{border-color:var(--lime);color:var(--lime);background:#b7ff3512}
+.vehicleList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.vehicle{background:#0b121b;border:1px solid #ffffff1b;border-radius:14px;padding:12px;cursor:pointer}.vehicle.active{border-color:var(--lime)}.vehicle b{display:block}.vehicle small{color:#9eacbc}.bar{height:5px;background:#263342;border-radius:9px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--lime)}
+.back{margin-top:14px}.muted{color:#9eacbc;font-size:13px;line-height:1.5}.hide{display:none!important}
+@media(max-width:560px){.panel{padding:17px;border-radius:19px}.menuGrid{grid-template-columns:1fr 1fr}.menuBtn{padding:13px}.vehicleList{grid-template-columns:1fr 1fr}.top{top:8px;left:8px;right:8px}.pill{padding:7px 9px}.controls{bottom:10px;left:8px;right:8px}.controlGroup{gap:7px}.ctrl{font-size:10px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud">
+ <div class="top">
+  <div class="pill">VOLT RIDERS<br><b id="cash">£0</b> <span style="color:#9eacbc">CASH</span></div>
+  <div class="pill" style="text-align:center"><span id="speed">0</span> MPH<br><span id="bikeName" style="color:#b7ff35">LIGHT BEE</span></div>
+  <div class="right"><button class="smallbtn" id="pause">Ⅱ</button><button class="smallbtn" id="openMenu">☰</button></div>
+ </div>
+ <div id="toast"></div>
+ <div class="controls">
+  <div class="controlGroup">
+   <button class="ctrl" data-control="brake">BRAKE</button>
+   <button class="ctrl" data-control="stoppie">STOPPIE</button>
+  </div>
+  <div class="controlGroup">
+   <button class="ctrl" data-control="wheelie">WHEELIE</button>
+   <button class="ctrl throttle" data-control="throttle">THROTTLE</button>
+  </div>
+ </div>
+</div>
+<div id="overlay">
+ <div class="panel" id="mainMenu">
+  <p class="brand">VOLT<span>RIDERS</span></p><p class="sub">Electric stunt culture. Find your line.</p>
+  <div class="menuGrid">
+   <button class="menuBtn primary" id="play"><strong>▶ RIDE NOW</strong><small>Jump straight into the session</small></button>
+   <button class="menuBtn" id="garage"><strong>🏍 GARAGE</strong><small>Choose your electric ride</small></button>
+   <button class="menuBtn" id="maps"><strong>▰ MAP & RAMPS</strong><small>Choose a stunt location</small></button>
+   <button class="menuBtn" id="settings"><strong>⚙ SETTINGS</strong><small>Police difficulty & controls</small></button>
+   <button class="menuBtn" id="online"><strong>◎ PLAY ONLINE</strong><small>Online lobby preview</small></button>
+   <button class="menuBtn" id="leaderboard"><strong>♛ LEADERBOARD</strong><small>Local high scores</small></button>
+  </div>
+  <p class="muted">Progress saves on this device. Online multiplayer is shown as a setup-ready preview; it needs a hosted realtime backend before friends can see each other.</p>
+ </div>
+ <div class="panel hide" id="subMenu"></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),overlay=document.getElementById('overlay');
+let W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+function resize(){W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const vehicles=[
+{name:'Sur-Ron Light Bee',short:'LIGHT BEE',price:0,power:1.0,speed:48,weight:1.0,color:'#e52c3d'},
+{name:'Sur-Ron Ultra Bee',short:'ULTRA BEE',price:1800,power:1.18,speed:58,weight:1.12,color:'#d9dce2'},
+{name:'Sur-Ron Storm Bee',short:'STORM BEE',price:3200,power:1.3,speed:65,weight:1.3,color:'#e6e8eb'},
+{name:'Stark VARG',short:'VARG',price:5200,power:1.45,speed:72,weight:1.1,color:'#e8e8e8'},
+{name:'Talaria Sting R',short:'STING R',price:2300,power:1.14,speed:56,weight:1.04,color:'#e8b52e'},
+{name:'Talaria XXX',short:'XXX',price:1900,power:1.1,speed:54,weight:.96,color:'#e9e9e9'},
+{name:'Dualtron Thunder',short:'THUNDER',price:2600,power:1.15,speed:60,weight:1.25,color:'#b9c5d4'},
+{name:'Dualtron X',short:'DUALTRON X',price:4200,power:1.35,speed:68,weight:1.55,color:'#d6d9df'},
+{name:'Dualtron Victor',short:'VICTOR',price:1500,power:1.05,speed:48,weight:1.1,color:'#bfc7d2'},
+{name:'Kukirin G2',short:'KUKIRIN G2',price:650,power:.85,speed:38,weight:1.05,color:'#dfdfdf'},
+{name:'Kukirin G3 Pro',short:'G3 PRO',price:1100,power:1.0,speed:45,weight:1.13,color:'#e5e5e5'},
+{name:'Kukirin G4',short:'KUKIRIN G4',price:1450,power:1.12,speed:50,weight:1.18,color:'#b7c4ce'},
+{name:'Segway GT2',short:'GT2',price:2900,power:1.2,speed:62,weight:1.35,color:'#cdd4dc'},
+{name:'Kaabo Wolf King',short:'WOLF KING',price:3400,power:1.3,speed:66,weight:1.5,color:'#d6a52a'},
+{name:'Nami Burn-E',short:'BURN-E',price:3100,power:1.25,speed:64,weight:1.35,color:'#d6d6d6'}
+];
+const maps=[{name:'Winter Village',desc:'Icy streets, snow banks and festive jumps',ground:'#687786',sky:['#162447','#425c86'],ramp:560},{name:'Dirt Park',desc:'Rolling dirt trails and big launch ramps',ground:'#8a6546',sky:['#28384b','#90a7a9'],ramp:470},{name:'Neon City',desc:'Street spots, rooftops and urban kickers',ground:'#30394a',sky:['#11182d','#493b72'],ramp:650},{name:'Coastal Road',desc:'Long road, hills and seaside gaps',ground:'#ad9873',sky:['#4b91b4','#c5dce0'],ramp:530}];
+let save={cash:0,owned:[0],bike:0,map:0,police:'normal',best:0,unlockedTricks:['Backflip']};try{save={...save,...JSON.parse(localStorage.voltRiders||'{}')}}catch(e){}
+let running=false,paused=false,menu=true,controls={throttle:false,brake:false,wheelie:false,stoppie:false};
+let x=100,y=0,vx=0,vy=0,angle=0,angV=0,air=false,crashed=false,crashT=0,score=0,combo=0,comboT=0,camera=0,last=0,worldRamp=maps[save.map].ramp,toastT;
+const groundY=()=>H*.78;
+function persist(){localStorage.voltRiders=JSON.stringify(save);document.getElementById('cash').textContent='£'+Math.floor(save.cash).toLocaleString();document.getElementById('bikeName').textContent=vehicles[save.bike].short}
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,1700)}
+function showMain(){overlay.classList.remove('hide');document.getElementById('mainMenu').classList.remove('hide');document.getElementById('subMenu').classList.add('hide');running=false;menu=true}
+function sub(title,body){document.getElementById('mainMenu').classList.add('hide');let p=document.getElementById('subMenu');p.classList.remove('hide');p.innerHTML=`<h2 style="margin:0 0 5px">${title}</h2>${body}<button class="menuBtn back" id="back">← BACK</button>`;p.querySelector('#back').onclick=()=>{p.classList.add('hide');document.getElementById('mainMenu').classList.remove('hide')}}
+function start(){overlay.classList.add('hide');menu=false;running=true;paused=false;crashed=false;vx=3;vy=0;angle=0;angV=0;air=false;score=0;combo=0;x=80;y=groundY()-60;camera=0;last=performance.now()}
+document.getElementById('play').onclick=start;
+document.getElementById('garage').onclick=()=>{let html='<p class="muted">Select a ride. Locked vehicles can be purchased with earned cash.</p><div class="vehicleList">'+vehicles.map((v,i)=>`<div class="vehicle ${save.bike===i?'active':''}" data-v="${i}"><b>${v.name}</b><small>${save.owned.includes(i)?'OWNED': '£'+v.price.toLocaleString()} · ${v.speed} mph</small><div class="bar"><i style="width:${v.power/1.5*100}%"></i></div></div>`).join('')+'</div>';sub('THE GARAGE',html);document.querySelectorAll('[data-v]').forEach(el=>el.onclick=()=>{let i=+el.dataset.v,v=vehicles[i];if(!save.owned.includes(i)){if(save.cash<v.price){toast('Not enough cash');return}save.cash-=v.price;save.owned.push(i)}save.bike=i;persist();toast(v.name+' selected');document.querySelectorAll('[data-v]').forEach(e=>e.classList.toggle('active',+e.dataset.v===i))})};
+document.getElementById('maps').onclick=()=>{sub('CHOOSE YOUR SPOT','<div class="row">'+maps.map((m,i)=>`<button class="chip ${save.map===i?'active':''}" data-map="${i}">${m.name}</button>`).join('')+'</div><p class="muted">Choose a map to ride. Each location has its own ramp layout and scenery.</p>');document.querySelectorAll('[data-map]').forEach(el=>el.onclick=()=>{save.map=+el.dataset.map;worldRamp=maps[save.map].ramp;persist();document.querySelectorAll('[data-map]').forEach(e=>e.classList.toggle('active',e===el));toast(maps[save.map].name+' selected')})};
+document.getElementById('settings').onclick=()=>{sub('RIDE SETTINGS',`<p class="muted">Police difficulty changes your reward multiplier.</p><div class="row"><button class="chip ${save.police==='hard'?'active':''}" data-pol="hard">HARD · 2× CASH</button><button class="chip ${save.police==='normal'?'active':''}" data-pol="normal">NORMAL · 1.5× CASH</button><button class="chip ${save.police==='off'?'active':''}" data-pol="off">NO POLICE · 1× CASH</button></div><p class="muted">Current multiplier: <b style="color:var(--lime)">${mult()}×</b></p>`);document.querySelectorAll('[data-pol]').forEach(el=>el.onclick=()=>{save.police=el.dataset.pol;persist();document.querySelectorAll('[data-pol]').forEach(e=>e.classList.toggle('active',e===el));toast('Police setting updated')})};
+function mult(){return save.police==='hard'?2:save.police==='normal'?1.5:1}
+document.getElementById('online').onclick=()=>sub('ONLINE RIDING',`<p class="muted">Online mode is prepared as a lobby screen, but real multiplayer is not connected yet. It needs a realtime service and a small amount of backend setup.</p><div class="vehicle"><b>Public lobbies</b><small>Coming when online service is connected</small></div><div class="vehicle" style="margin-top:8px"><b>Private room</b><small>Invite-code rooms will be supported</small></div><p class="muted">Next step: connect a realtime multiplayer service so friends can see each other's riders live.</p>`);
+document.getElementById('leaderboard').onclick=()=>sub('LOCAL LEADERBOARD',`<div class="vehicle"><b>Best trick score</b><small>${Math.floor(save.best).toLocaleString()} points</small></div><p class="muted">Online leaderboards will need the multiplayer backend.</p>`);
+document.getElementById('openMenu').onclick=showMain;document.getElementById('pause').onclick=()=>{if(!running)return;paused=!paused;toast(paused?'PAUSED':'RESUMED')};
+document.querySelectorAll('.ctrl').forEach(b=>{let k=b.dataset.control;const on=e=>{e.preventDefault();controls[k]=true;b.classList.add('on')},off=e=>{e.preventDefault();controls[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+let keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown'].includes(e.key.toLowerCase()))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function pressed(k){return controls[k]||({throttle:keys.w||keys.arrowup,brake:keys.s||keys.arrowdown,wheelie:keys.a,stoppie:keys.d}[k])}
+function rounded(x,y,w,h,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawWheel(cx,cy,r){ctx.save();ctx.translate(cx,cy);ctx.fillStyle='#10141b';ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#9aa7b4';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r*.72,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#596777';ctx.lineWidth=1;for(let i=0;i<10;i++){let a=i*Math.PI/5;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.15,Math.sin(a)*r*.15);ctx.lineTo(Math.cos(a)*r*.7,Math.sin(a)*r*.7);ctx.stroke()}ctx.fillStyle='#d6dce3';ctx.beginPath();ctx.arc(0,0,r*.16,0,Math.PI*2);ctx.fill();ctx.restore()}
+function bikeDraw(px,py,a){let v=vehicles[save.bike],scale=Math.min(W/850,1.15);ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.scale(scale,scale);
+let rear={x:-49,y:0},front={x:58,y:-3};drawWheel(rear.x,rear.y,19);drawWheel(front.x,front.y,19);
+ctx.strokeStyle='#bfc8d2';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-49,0);ctx.lineTo(-17,-27);ctx.lineTo(58,-3);ctx.moveTo(-17,-27);ctx.lineTo(6,1);ctx.lineTo(-49,0);ctx.stroke();
+ctx.strokeStyle=v.color;ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(-20,-27);ctx.lineTo(12,-31);ctx.lineTo(38,-8);ctx.lineTo(-5,-4);ctx.closePath();ctx.fillStyle=v.color;ctx.fill();ctx.stroke();
+ctx.fillStyle='#171e28';ctx.beginPath();ctx.roundRect(-8,-25,28,27,5);ctx.fill();ctx.fillStyle='#303b49';ctx.fillRect(-7,-20,25,4);
+ctx.strokeStyle='#222a34';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(48,-11);ctx.lineTo(61,-31);ctx.lineTo(74,-33);ctx.stroke();
+ctx.strokeStyle='#e2e7ec';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(48,-9);ctx.lineTo(58,-3);ctx.stroke();
+// rider: legs, body, arms, helmet
+ctx.strokeStyle='#10151e';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(-6,-27);ctx.lineTo(-23,-5);ctx.lineTo(-44,-3);ctx.moveTo(-23,-5);ctx.lineTo(-12,4);ctx.stroke();
+ctx.fillStyle='#202b3a';ctx.beginPath();ctx.moveTo(-15,-65);ctx.lineTo(3,-67);ctx.lineTo(16,-34);ctx.lineTo(-8,-27);ctx.closePath();ctx.fill();
+ctx.strokeStyle='#222b39';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(4,-58);ctx.lineTo(31,-39);ctx.lineTo(48,-33);ctx.stroke();
+ctx.fillStyle='#e6b18e';ctx.beginPath();ctx.arc(-4,-76,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111722';ctx.beginPath();ctx.arc(-5,-80,11,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-15,-80,20,5);
+ctx.restore()}
+function draw(){let m=maps[save.map],g=groundY();let grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,m.sky[0]);grad.addColorStop(1,m.sky[1]);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ // moon/sun and stars
+ ctx.fillStyle='#fff9d8';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(W*.82,H*.16,24,0,7);ctx.fill();ctx.globalAlpha=1;
+ for(let i=0;i<70;i++){let sx=((i*137-camera*.12)%(W+100)+W+100)%(W+100),sy=(i*71)%Math.max(100,g*.7);ctx.fillStyle='#ffffff88';ctx.fillRect(sx,sy,2,2)}
+ // background buildings / trees
+ for(let i=0;i<16;i++){let bx=((i*170-camera*.28)%(W+200)+W+200)%(W+200)-70,hh=75+(i*43)%125;ctx.fillStyle=save.map===0?'#d9e4ee': '#182431';ctx.fillRect(bx,g-hh-18,100,hh);ctx.fillStyle='#f5d78b';for(let j=0;j<4;j++)ctx.fillRect(bx+12+j%2*35,g-hh+15+Math.floor(j/2)*32,12,15)}
+ // road
+ ctx.fillStyle=m.ground;ctx.fillRect(0,g,W,H-g);ctx.fillStyle='#202b38';ctx.fillRect(0,g+8,W,H-g);ctx.strokeStyle='#d9d9c5';ctx.lineWidth=3;ctx.setLineDash([32,24]);ctx.beginPath();ctx.moveTo(0,g+48);ctx.lineTo(W,g+48);ctx.stroke();ctx.setLineDash([]);
+ // ramp ahead, repeats
+ let rx=((worldRamp-camera)%(W+450)+W+450)%(W+450);if(rx<W+160){ctx.fillStyle='#4c5a6a';ctx.beginPath();ctx.moveTo(rx,g);ctx.lineTo(rx+100,g-4);ctx.lineTo(rx+155,g-68);ctx.lineTo(rx+170,g-68);ctx.lineTo(rx+120,g);ctx.fill();ctx.strokeStyle='#b7ff35';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(rx+100,g-4);ctx.lineTo(rx+155,g-68);ctx.stroke()}
+ // player
+ let px=W*.32,py=y; bikeDraw(px,py,angle);
+ // trick text
+ if(combo>0){ctx.fillStyle='#b7ff35';ctx.font='900 22px system-ui';ctx.fillText('+'+Math.floor(combo)+' TRICK POINTS',W*.5, H*.28)}
+ // speed lines if fast
+ if(vx>7){ctx.strokeStyle='#ffffff30';for(let i=0;i<7;i++){let yy=g-30-i*12;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(70+Math.random()*80,yy);ctx.stroke()}}
+}
+let trickCooldown=0;
+function update(dt){if(!running||paused)return;let v=vehicles[save.bike],g=groundY();
+ if(crashed){crashT-=dt;if(crashT<=0){crashed=false;x+=80;y=g-48;angle=0;vx=0;vy=0;angV=0;toast('Back on your bike!')}return}
+ let throttle=pressed('throttle'),brake=pressed('brake'),wheelie=pressed('wheelie'),stoppie=pressed('stoppie');
+ if(throttle)vx+=.22*v.power*dt*60;else vx-=.018*dt*60;
+ if(brake)vx-=.27*dt*60;vx=Math.max(0,Math.min(v.speed/7.5,vx));
+ if(!air){if(wheelie&&vx>1.1)angV-=.0028*dt*60;if(stoppie&&vx>1.2)angV+=.003*dt*60;angle+=angV*dt*60;angV*=Math.pow(.92,dt*60);angle*=Math.pow(.998,dt*60)}
+ let worldX=x+camera;let rampX=worldRamp;
+ let screenRamp=((rampX-camera)%(W+450)+W+450)%(W+450);
+ if(!air&&screenRamp>W*.2&&screenRamp<W*.42&&vx>2.5){air=true;vy=-7.4;angV=0;toast('RAMP HIT! STUNT TIME')}
+ if(air){vy+=.27*dt*60;y+=vy*dt*60;angle+=angV*dt*60;if(wheelie)angV-=.0017*dt*60;if(stoppie)angV+=.0017*dt*60;
+ // airborne trick rotation from holding controls and speed
+ if(Math.abs(angle)>Math.PI*1.65){angle=0;score+=500;combo+=500;toast('BACKFLIP +500')}
+ if(y>=g-20){y=g-20;air=false;vy=0;if(Math.abs(angle)>.95){crashed=true;crashT=1.5;toast('CRASH! Bad landing')}else{angle=0;let reward=Math.floor((combo+Math.max(0,vx*12))*mult());if(combo>0){save.cash+=reward;score+=reward;save.best=Math.max(save.best,score);persist();toast('LANDED! +£'+reward)}combo=0}}
+ }else{y=g-20;if(Math.abs(angle)>1.25&&vx>1){crashed=true;crashT=1.5;toast('CRASH! Too much angle')}}
+ if((wheelie||stoppie)&&!air&&vx>1.5){combo+=Math.floor(vx*dt*2);comboT=.4}else if(comboT>0){comboT-=dt}else if(combo>0&&comboT<=0){let r=Math.floor(combo*mult());save.cash+=r;score+=r;save.best=Math.max(save.best,score);persist();combo=0}
+ camera+=vx*dt*22;x+=vx*dt*22;
+ // obstacle/ramp cycle as distance advances
+ if(camera>worldRamp+700){worldRamp+=1250+maps[save.map].ramp*.3}
+ document.getElementById('speed').textContent=Math.round(vx*7.5);
+}
+function loop(t){let dt=Math.min(.033,(t-last)/1000||.016);last=t;update(dt);draw();requestAnimationFrame(loop)}
+persist();y=groundY()-20;requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
